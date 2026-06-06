@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreeBSD AI Terminal - Open Source Core</title>
+    <style>
+        :root {
+            --bg-color: #1e1e1e;
+            --term-bg: #0d1117;
+            --text-color: #c9d1d9;
+            --prompt-user: #58a6ff;
+            --prompt-path: #d2a8ff;
+            --accent: #3fb950; /* FreeBSD Green */
+            --heart-beat: #ff4b4b;
+            --font-stack: 'Menlo', 'Monaco', 'Courier New', monospace;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-stack);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .terminal-window {
+            width: 100%;
+            max-width: 900px;
+            background-color: var(--term-bg);
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            height: 80vh;
+        }
+
+        .header {
+            background-color: #161b22;
+            padding: 10px 15px;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .window-controls span {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        .red { background-color: #ff5f56; }
+        .yellow { background-color: #ffbd2e; }
+        .green { background-color: #27c93f; }
+
+        .status-bar {
+            font-size: 0.8rem;
+            color: #8b949e;
+            display: flex;
+            gap: 15px;
+        }
+
+        .heart-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        .heart-icon {
+            position: relative;
+            width: 16px;
+            height: 16px;
+            background-color: var(--heart-beat);
+            transform: rotate(-45deg);
+            animation: beat 1s infinite;
+        }
+        
+        .heart-icon::before, .heart-icon::after {
+            content: '';
+            width: 16px;
+            height: 16px;
+            background-color: var(--heart-beat);
+            border-radius: 50%;
+            position: absolute;
+        }
+        .heart-icon::before { top: -8px; left: 0; }
+        .heart-icon::after { top: 0; left: 8px; }
+
+        @keyframes beat {
+            0% { transform: rotate(-45deg) scale(1); }
+            50% { transform: rotate(-45deg) scale(1.2); }
+            100% { transform: rotate(-45deg) scale(1); }
+        }
+
+        .output-area {
+            flex-grow: 1;
+            padding: 15px;
+            overflow-y: auto;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            white-space: pre-wrap;
+        }
+
+        .system-msg { color: #8b949e; }
+        .ai-msg { color: var(--prompt-user); }
+        .success-msg { color: var(--accent); }
+
+        .input-line {
+            display: flex;
+            padding: 10px 15px;
+            background-color: #161b22;
+            border-top: 1px solid #30363d;
+            align-items: center;
+        }
+
+        .prompt {
+            margin-right: 10px;
+            color: var(--prompt-user);
+            font-weight: bold;
+        }
+        
+        .prompt-root { color: #f85149; }
+        .path { color: var(--prompt-path); }
+
+        #command-input {
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            font-family: var(--font-stack);
+            font-size: 0.95rem;
+            flex-grow: 1;
+            outline: none;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--term-bg); }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+    </style>
+</head>
+<body>
+
+<div class="terminal-window">
+    <div class="header">
+        <div class="window-controls">
+            <span class="red"></span><span class="yellow"></span><span class="green"></span>
+        </div>
+        <div style="color: #8b949e; font-size: 0.9rem;">root@freebsd-ai:~</div>
+        <div class="status-bar">
+            <div class="heart-indicator">
+                <div class="heart-icon"></div>
+                OPEN SOURCE HEART: ACTIVE
+            </div>
+            <div>CPU: 0%</div>
+            <div>MEM: 42%</div>
+        </div>
+    </div>
+
+    <div class="output-area" id="output">
+        <div class="log-entry system-msg">[SYSTEM] Initializing FreeBSD kernel modules...</div>
+        <div class="log-entry system-msg">[SYSTEM] Loading AI inference engine (LLM-v3.4-local)... Done.</div>
+        <div class="log-entry success-msg">[SUCCESS] Open Source Heart synchronization complete.</div>
+        <br>
+        <div class="log-entry ai-msg">Welcome, User. I am Lumo-like assistant running locally. The core is open source (GPLv3). Type 'help' for available commands.</div>
+    </div>
+
+    <div class="input-line">
+        <span class="prompt"><span class="prompt-root">root</span>@<span class="path">freebsd-ai</span>:~$</span>
+        <input type="text" id="command-input" autocomplete="off" autofocus>
+    </div>
+</div>
+
+<script>
+    const output = document.getElementById('output');
+    const input = document.getElementById('command-input');
+
+    // Simulated Backend Logic (Mocking a real connection to a FreeBSD + LLM backend)
+    const responses = {
+        'help': `Available Commands:
+  status      - Check system health and heart beat
+  ls          - List directory (simulated)
+  ps          - Show running processes
+  clear       - Clear terminal
+  help        - Show this message
+  <sentence>  - Ask the AI anything (e.g., "explain freebsd")`,
+        
+        'status': `[HEALTH CHECK]
+Kernel: FreeBSD 14.0-CURRENT
+AI Engine: Active (Quantized Q4_K_M)
+Heartbeat: Stable (Open Source Mode)
+Uptime: 0 days, 2 hours, 14 minutes`,
+
+        'ls': `-rw-r--r--  1 root  wheel   12K Jun 06 10:00 boot.cfg
+drwxr-xr-x  2 root  wheel   512B Jun 06 09:45 src/
+-rw-r--r--  1 root  wheel   2.4M Jun 06 10:01 luma-core.so`,
+
+        'ps': `PID   TTY  TIME  COMMAND
+1     ??   0:03  /sbin/init
+42    ??   1:12  /usr/local/bin/llama-server
+88    v0   0:45  sh -c "freebsd-shell"`,
+
+        'clear': 'clear_command'
+    };
+
+    function appendLog(text, type = 'ai-msg') {
+        const div = document.createElement('div');
+        div.className = `log-entry ${type}`;
+        div.textContent = text;
+        output.appendChild(div);
+        output.scrollTop = output.scrollHeight;
+    }
+
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            const command = input.value.trim().toLowerCase();
+            input.value = '';
+
+            if (!command) return;
+
+            // Echo the command
+            appendLog(`root@freebsd-ai:~$ ${command}`, 'system-msg');
+
+            if (responses[command]) {
+                if (command === 'clear') {
+                    output.innerHTML = '';
+                    appendLog("Terminal cleared.", 'system-msg');
+                } else {
+                    setTimeout(() => {
+                        appendLog(responses[command], 'ai-msg');
+                    }, 300); // Fake processing delay
+                }
+            } else {
+                // Mock LLM response for unknown commands
+                setTimeout(() => {
+                    appendLog(`Processing request "${command}"...`, 'system-msg');
+                    setTimeout(() => {
+                        appendLog(`I understand you want to: "${command}". \n\nAs a simulated environment, I can't execute arbitrary system commands directly from HTML. In a real deployment, this query would be passed to the local LLM instance which would generate a plan or explain the FreeBSD utility.`, 'ai-msg');
+                    }, 800);
+                }, 200);
+            }
+        }
+    });
+
+    // Focus input when clicking anywhere in the terminal
+    document.querySelector('.terminal-window').addEventListener('click', () => {
+        input.focus();
+    });
+</script>
+
+</body>
+</html>
